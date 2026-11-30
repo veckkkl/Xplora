@@ -1,145 +1,55 @@
-<p align="center">
-  <img src="screenshots/icon.png" width="100" alt="Xplora icon"/>
-</p>
+# Xplora AI — разведочный эксперимент по классификации отзывов
 
-<h1 align="center">Xplora</h1>
-<p align="center"><b>Твой мир, отмеченный на карте.</b></p>
+Материалы эксперимента из конкурсной работы «Xplora AI — интеллектуальный цифровой консьерж для персонализации туристического опыта и оценки качества гостиничного сервиса» (раздел 3.2). Автор: Бальде В. М.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Swift-5-orange?logo=swift" />
-  <img src="https://img.shields.io/badge/iOS-18%2B-blue?logo=apple" />
-  <img src="https://img.shields.io/badge/UI-UIKit-lightgrey" />
-  <img src="https://img.shields.io/badge/Architecture-Clean%20%2B%20MVVM--C-brightgreen" />
-  <img src="https://img.shields.io/badge/Tests-Swift%20Testing-purple" />
-</p>
+**Цель:** проверить, можно ли превратить неструктурированные отзывы в аналитическое представление пути гостя, и определить, какие задачи требуют контекстного анализа.
 
-<p align="center">
-  <img src="screenshots/карта.png" width="200"/>
-  <img src="screenshots/карта_заметка.png" width="200"/>
-  <img src="screenshots/хронология.png" width="200"/>
-  <img src="screenshots/статистика.png" width="200"/>
-  <img src="screenshots/вишлист.png" width="200"/>
-  <img src="screenshots/настройки.png" width="200"/>
-  <img src="screenshots/заметки_анг.png" width="200"/>
-</p>
+## Данные
 
----
+- Источник: [515K Hotel Reviews Data in Europe](https://www.kaggle.com/datasets/jiashenliu/515k-hotel-reviews-data-in-europe) (Kaggle, J. Liu), 515 738 англоязычных отзывов о 1 493 европейских гостиницах, лицензия CC0.
+- Выборка: 80 уникальных пар полей `Negative_Review` / `Positive_Review` после удаления точных дублей, `pandas.sample(random_state=42)`. Метаданные автора отзыва и отеля не включены, контакты маскированы регулярными выражениями.
 
-## Содержание
+## Методика
 
-- [О проекте](#о-проекте)
-- [Возможности](#возможности)
-- [Архитектура](#архитектура)
-- [Стек технологий](#стек-технологий)
-- [Структура проекта](#структура-проекта)
-- [Установка и запуск](#установка-и-запуск)
-- [Тестирование](#тестирование)
-- [Автор](#автор)
+- Инструкция по разметке — `prompt.txt`: этап пути (booking, check_in, stay, check_out, unknown), основной аспект (8 категорий), тональность (positive, neutral, negative, mixed), срочность (low, medium, high).
+- Метки получены с помощью GPT-6.2 в диалоговом интерфейсе (без API, параметры генерации не фиксировались) и верифицированы автором; сохранены в `llm_labels.txt`.
+- Словарный алгоритм на регулярных выражениях реализован в `experiment.py`; его метки сравниваются с верифицированными метками LLM.
 
----
+## Результаты
 
-## О проекте
+| Задача | Согласованность | Macro-F1 | Расхождений |
+|---|---:|---:|---:|
+| Этап клиентского пути | 96,25% | 0,797 | 3 |
+| Аспект обслуживания | 76,25% | 0,745 | 19 |
+| Тональность | 97,50% | 0,967 | 2 |
+| Срочность | 82,50% | 0,530 | 14 |
 
-**Xplora** — нативное iOS-приложение для визуализации путешествий: интерактивная карта мира, путевой дневник с фото и геолокацией, хронология поездок, статистика покрытия мира и вишлист направлений. Пользовательские данные хранятся локально на устройстве; собственного бэкенда у приложения нет, но для каталога стран и городов используется внешний открытый API (CountriesNow), поэтому часть функций требует подключения к интернету.
+Метрики характеризуют согласованность словарного алгоритма с верифицированными метками LLM, а не независимую оценку точности языковой модели.
 
-Разработано как курсовой проект на факультете компьютерных наук НИУ ВШЭ (группа БДРИП241) под руководством Коваленко Антона Павловича.
+## Ограничения
 
----
+80 отзывов; англоязычные отзывы европейских гостиниц; дисбаланс категорий (70 из 80 отзывов — этап проживания, один случай высокой срочности); независимая слепая разметка не проводилась (поля `human_*` в `human_annotation_blind.csv` оставлены пустыми как шаблон); словарь составлен после просмотра выборки. Эксперимент разведочный.
 
-## Возможности
+## Файлы
 
-| Модуль | Описание |
+| Файл | Содержание |
 |---|---|
-| **Онбординг** | Настройка профиля при первом запуске: имя, страна проживания или отметка «гражданин мира» |
-| **Карта** | Интерактивная карта мира на MapKit, аннотации заметок с превью и переходом к записи |
-| **Дневник** | Заметки с фото, геолокацией и диапазоном дат поездки |
-| **Хронология** | Все поездки, сгруппированные по годам, переход к связанным заметкам |
-| **Статистика** | Покрытие мира: посещённые страны и континенты |
-| **Вишлист** | Список желаемых направлений со статусами «хочу» / «посещено» |
-| **Профиль** | Имя, аватар, страна проживания, тема оформления, язык интерфейса, политика конфиденциальности, удаление данных |
+| `sample_raw.csv` | Выборка отзывов (`source_row` — индекс записи в исходном датасете) |
+| `prompt.txt` | Инструкция по разметке |
+| `llm_labels.txt` | Верифицированные метки LLM в сокращённой записи |
+| `experiment.py` | Словарный алгоритм, расчёт метрик, графики |
+| `reviews_and_labels.csv` | Отзывы с метками LLM и словарного алгоритма |
+| `agreement_metrics.csv`, `per_class.csv` | Метрики согласованности, в том числе по классам |
+| `disagreements.csv` | Расхождения методов |
+| `matrix_*.csv/png` | Матрицы согласованности |
+| `journey_*.csv/png`, `journey_heatmap_ru.png` | Распределение отзывов по этапам пути |
+| `human_annotation_blind.csv` | Шаблон для независимой слепой разметки |
+| `api_experiment.ipynb` | Шаблон эксперимента через API (не выполнялся) |
+| `README_original.md` | Исходное техническое описание эксперимента |
 
----
-
-## Архитектура
-
-Clean Architecture + MVVM-C (Coordinator / Builder / Router), внедрение зависимостей через ServiceLocator.
-
-```mermaid
-graph LR
-    View --> ViewModel
-    ViewModel --> UseCase
-    UseCase --> RepoProtocol[Repository Protocol]
-    RepoProtocol -.-> RepoImpl[Repository Impl]
-    RepoImpl --> Storage[CoreData / UserDefaults]
-    ViewModel --> Coordinator
-    Coordinator --> NextScreen[Next Screen]
-```
-
-- **Presentation** — View, ViewModel, Coordinator
-- **Domain** — Entities, UseCase, Repository Protocols (не зависит от UIKit/CoreData)
-- **Data** — Repository Impl, CoreData, UserDefaults, Network, Services
-
----
-
-## Стек технологий
-
-- **Язык:** Swift 5
-- **UI:** UIKit + SnapKit
-- **Карта/геолокация:** MapKit, CoreLocation
-- **Медиа:** PhotosUI (`PHPickerViewController`), `UIImagePickerController` для камеры
-- **Хранение:** CoreData (заметки), UserDefaults (остальное)
-- **Сеть:** URLSession, CountriesNow API (каталог стран и городов)
-- **Конкурентность:** async/await, @MainActor
-- **DI:** ServiceLocator
-- **Тесты:** Swift Testing (юнит), XCTest (UI)
-- **Локализация:** `.strings` (ru/en) + SwiftGen — генерирует типобезопасный `L10n` enum
-
----
-
-## Структура проекта
-```
-Xplora/
-├─ App/                 # Точка входа, координатор приложения
-├─ Core/
-│  └─ DI/               # ServiceLocator
-├─ Domain/               # Entities, UseCase, Repository Protocols
-├─ Data/
-│  ├─ Network/
-│  ├─ Persistence/       # CoreData stack, мапперы
-│  ├─ RepositoriesImpl/
-│  └─ Services/
-└─ Presentation/         # Экраны: Onboarding, Map, Note, Timeline, Statistics, Wishlist, Profile, Legal
-                         # + общие модули: TabBar, Shared, Components
-```
-
----
-
-## Установка и запуск
+## Воспроизведение
 
 ```bash
-git clone https://github.com/veckkkl/Xplora.git
-cd Xplora
-open Xplora.xcodeproj
+pip install pandas matplotlib scikit-learn
+python experiment.py
 ```
-
-Требования: Xcode 16+, iOS 18+, зависимости через SPM (устанавливаются автоматически).
-
----
-
-## Тестирование
-
-Юнит-тесты (`XploraTests`) написаны на **Swift Testing** и покрывают use cases, репозитории и часть view model. UI-тесты (`XploraUITests`) на XCTest проверяют запуск приложения.
-
-```bash
-xcodebuild test -scheme Xplora -destination 'platform=iOS Simulator,name=iPhone 16'
-```
-
-Если Xcode не подхватывает схему `Xplora` автоматически, откройте проект в Xcode и запустите тесты один раз через `Product ▸ Test` — схема создастся сама.
-
----
-
-## Автор
-
-Валентина Бальде — НИУ ВШЭ, ФКН
-
-Telegram: [@veckkkl](https://t.me/veckkkl) · Email: [vbalde145@gmail.com](mailto:vbalde145@gmail.com)

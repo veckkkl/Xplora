@@ -1,0 +1,6 @@
+stage,cleanliness,comfort,facilities,food,location,other,price,staff
+booking,0,0,0,0,0,0,0,1
+check_in,0,1,0,0,0,0,0,2
+check_out,0,0,0,0,0,0,2,2
+stay,2,18,12,17,7,2,4,8
+unknown,0,0,0,0,0,2,0,0

@@ -1,0 +1,6 @@
+stage,mixed,negative,neutral,positive
+booking,1,0,0,0
+check_in,2,0,0,1
+check_out,3,1,0,0
+stay,41,5,0,24
+unknown,0,0,1,1

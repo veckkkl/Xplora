@@ -1,0 +1,6 @@
+stage,high,low,medium
+booking,0,0,1
+check_in,0,1,2
+check_out,0,0,4
+stay,1,47,22
+unknown,0,2,0

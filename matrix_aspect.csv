@@ -1,0 +1,9 @@
+,cleanliness,comfort,facilities,food,location,other,price,staff
+cleanliness,1,0,1,0,0,0,0,0
+comfort,0,16,1,0,0,1,0,1
+facilities,0,4,5,2,0,0,0,1
+food,0,0,0,13,0,3,1,0
+location,0,0,0,0,6,1,0,0
+other,0,0,0,0,0,4,0,0
+price,0,1,0,0,0,0,5,0
+staff,0,1,0,0,0,1,0,11
